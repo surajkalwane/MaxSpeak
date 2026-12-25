@@ -1,6 +1,6 @@
 # MaxSpeak — AI English Speaking Tutor
 
-[**Open the live app**](https://maxspeak.ai.studio) · [Source code](https://github.com/surajkalwane/MaxSpeak)
+[**Live Demo**](https://maxspeak.ai.studio) · [Source code](https://github.com/surajkalwane/MaxSpeak)
 
 MaxSpeak is an AI-assisted English speaking and fluency practice application built around structured daily sessions, conversational practice, roleplay, and voice interaction. The application uses a React client and a Node.js/Express backend with WebSocket support and Google's Gen AI SDK.
 
@@ -67,7 +67,7 @@ npm test
 
 ## Deployment notes
 
-The published portfolio demo is available at [maxspeak.ai.studio](https://maxspeak.ai.studio). The repository includes a separate Node.js/Express/WebSocket backend. A hosting environment for a self-managed deployment must support the server process and WebSocket connections, and must provide `GEMINI_API_KEY` as a server-side secret. The AI Studio demo URL alone does not document the deployment topology of this repository.
+The published portfolio demo is available here: [Live Demo](https://maxspeak.ai.studio). The repository includes a separate Node.js/Express/WebSocket backend. A hosting environment for a self-managed deployment must support the server process and WebSocket connections, and must provide `GEMINI_API_KEY` as a server-side secret. The AI Studio demo URL alone does not document the deployment topology of this repository.
 
 ## Data and privacy notes
 
