@@ -1,0 +1,6 @@
+{
+  "name": "MaxSpeak",
+  "description": "An AI-powered English speaking and fluency studio featuring Max, your personal voice tutor for live calls, structured practice, roleplays, grammar coaching, and progress tracking.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
