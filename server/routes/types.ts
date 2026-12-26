@@ -14,7 +14,7 @@ export interface StreamReadAloudOptions {
 }
 
 type InteractionCreateParams = Parameters<GoogleGenAI['interactions']['create']>[0];
-type InteractionCreateResult = Awaited<ReturnType<GoogleGenAI['interactions']['create']>>;
+type InteractionCreateResult = Awaited<ReturnType<GoogleGenAI['interactions']['create']>> & { output_text?: string };
 
 export interface ApiRouteDependencies {
   CHAT_MODEL: string;
@@ -45,4 +45,28 @@ export interface ApiRouteDependencies {
   formatApiError: (err: unknown) => { status: number; message: string };
   sendMissingKeyError: (res: Response) => void;
   extractSafeJson<T>(rawText: string | undefined, fallback: T): T;
+  buildMaxSystemInstruction: (opts: {
+    learnerName?: string;
+    level?: string;
+    accent?: string;
+    topic?: string;
+    roleplay?: { title: string; maxRole: string; scenario: string } | null;
+    memoryNotes?: string[];
+    recentContext?: string;
+    voiceCallMode?: boolean;
+  }) => string;
+  dedupeModels: (models: string[]) => string[];
+  isModelInCooldown: (model: string) => boolean;
+  isQuotaOrTransientError: (err: unknown) => boolean;
+  markModelRateLimited: (model: string, msg?: string) => void;
+  orderCandidatesWithCooldown: (candidates: string[]) => string[];
+  synthesizeWavWithFallback: (opts: {
+    text: string;
+    voice: string;
+    language: string;
+    speed: number;
+    preferredModel: string;
+    style: string;
+    customStyle?: string;
+  }) => Promise<{ audioBase64: string; mimeType: string; provider: string }>;
 }
