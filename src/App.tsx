@@ -24,12 +24,12 @@ import {
   saveAppState,
 } from './utils/storage';
 import { countWords, recordActivity } from './utils/analytics';
+import { mergeSyncedConversation } from './utils/conversationSync';
 import {
-  applyConversationMutation,
-  mergeSyncedConversation,
-  resolveNextActiveConversationId,
-  upsertConversation,
-} from './utils/conversationSync';
+  applySyncedCallProgressState,
+  deleteConversationFromState,
+  mutateConversationState,
+} from './utils/conversationState';
 import { LEVEL_META } from './utils/learning';
 import { createConversation } from './utils/conversations';
 import { computeNextReview } from './utils/srs';
@@ -158,31 +158,7 @@ export default function App() {
     secondsDelta: number,
     options?: { setActive?: boolean }
   ) => {
-    setState((prev) => {
-      const { conversations, updated } = applyConversationMutation(prev.conversations, convId, updater);
-      if (!updated) return prev;
-
-      const dailyActivity =
-        wordDelta > 0 || secondsDelta > 0
-          ? recordActivity(prev.dailyActivity, {
-              minutes: secondsDelta / 60,
-              wordsSpoken: wordDelta,
-              sessions: 0,
-            })
-          : prev.dailyActivity;
-
-      return {
-        ...prev,
-        conversations,
-        activeConversationId: resolveNextActiveConversationId({
-          currentActiveId: prev.activeConversationId,
-          updatedId: updated.id,
-          setActive: options?.setActive,
-          conversations,
-        }),
-        dailyActivity,
-      };
-    });
+    setState((prev) => mutateConversationState(prev, convId, updater, wordDelta, secondsDelta, options));
   };
 
   const applySyncedCallProgress = (
@@ -191,67 +167,11 @@ export default function App() {
     secondsDelta: number,
     options?: { markSessionCompleted?: boolean; setActive?: boolean; levelMinutesDelta?: number }
   ) => {
-    setState((prev) => {
-      const conversations = upsertConversation(prev.conversations, conv);
-      const dailyActivity =
-        wordsDelta > 0 || secondsDelta > 0 || options?.markSessionCompleted
-          ? recordActivity(prev.dailyActivity, {
-              minutes: secondsDelta / 60,
-              wordsSpoken: wordsDelta,
-              sessions: options?.markSessionCompleted ? 1 : 0,
-            })
-          : prev.dailyActivity;
-
-      const lvl = prev.profile.level;
-      const curLvl = prev.levelProgress[lvl];
-      const minutesDelta =
-        options?.levelMinutesDelta !== undefined
-          ? Math.max(0, options.levelMinutesDelta)
-          : secondsDelta > 0
-            ? Math.max(0, Math.round(secondsDelta / 60))
-            : 0;
-      const levelProgress =
-        options?.markSessionCompleted || minutesDelta > 0
-          ? {
-              ...prev.levelProgress,
-              [lvl]: {
-                ...curLvl,
-                sessionsCompleted: curLvl.sessionsCompleted + (options?.markSessionCompleted ? 1 : 0),
-                minutesPracticed:
-                  curLvl.minutesPracticed +
-                  (options?.levelMinutesDelta !== undefined
-                    ? minutesDelta
-                    : options?.markSessionCompleted
-                      ? Math.max(1, minutesDelta)
-                      : minutesDelta),
-              },
-            }
-          : prev.levelProgress;
-
-      return {
-        ...prev,
-        conversations,
-        activeConversationId: resolveNextActiveConversationId({
-          currentActiveId: prev.activeConversationId,
-          updatedId: conv.id,
-          setActive: options?.setActive,
-          conversations,
-        }),
-        dailyActivity,
-        levelProgress,
-      };
-    });
+    setState((prev) => applySyncedCallProgressState(prev, conv, wordsDelta, secondsDelta, options));
   };
 
   const handleDeleteConversation = (id: string) => {
-    setState((prev) => {
-      const remaining = prev.conversations.filter((c) => c.id !== id);
-      return {
-        ...prev,
-        conversations: remaining,
-        activeConversationId: prev.activeConversationId === id ? remaining[0]?.id ?? null : prev.activeConversationId,
-      };
-    });
+    setState((prev) => deleteConversationFromState(prev, id));
   };
 
   const handleStartTopicChat = (topic: PracticeTopic, durationMinutes: number) => {
