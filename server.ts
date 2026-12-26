@@ -92,9 +92,9 @@ async function runTextInteractionWithFallback(
           timeoutMs
         );
       });
-      const interaction = await Promise.race([reqPromise, timeoutPromise]).finally(() => {
+      const interaction = (await Promise.race([reqPromise, timeoutPromise]).finally(() => {
         if (timer) clearTimeout(timer);
-      });
+      })) as Awaited<ReturnType<typeof ai.interactions.create>> & { output_text?: string };
       return { interaction, model };
     } catch (err) {
       if (timer) clearTimeout(timer);
@@ -219,6 +219,85 @@ const liveAi = new GoogleGenAI({
   httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
 });
 
+// Helper for unary TTS with automatic fallback across TTS models and Gemini Live
+async function synthesizeWavWithFallback(opts: {
+  text: string;
+  voice: string;
+  language: string;
+  speed: number;
+  preferredModel: string;
+  style: string;
+  customStyle?: string;
+}): Promise<{ audioBase64: string; mimeType: string; provider: string }> {
+  const altModel = opts.preferredModel === TTS_FAST_MODEL ? TTS_STUDIO_MODEL : TTS_FAST_MODEL;
+  const ttsCandidates = dedupeModels([opts.preferredModel, altModel]).filter((m) => !isModelInCooldown(m));
+
+  for (const model of ttsCandidates) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const reqPromise = audioAi.interactions.create({
+        model,
+        input: [
+          {
+            type: 'text',
+            text: opts.text,
+            annotations: [{ type: 'speech_metadata', style: opts.style }],
+          },
+        ],
+        response_format: { type: 'audio' },
+        generation_config: {
+          speech_config: [{ language: opts.language, voice: opts.voice }],
+        },
+        store: false,
+      });
+      reqPromise.catch(() => {});
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(Object.assign(new Error(`TTS ${model} connect timeout`), { status: 503 })), 7_000);
+      });
+      const interaction = await Promise.race([reqPromise, timeoutPromise]).finally(() => {
+        if (timer) clearTimeout(timer);
+      });
+
+      const audio = interaction.output_audio;
+      if (audio?.data) {
+        return {
+          audioBase64: audio.data,
+          mimeType: audio.mime_type || 'audio/wav',
+          provider: model,
+        };
+      }
+    } catch (err) {
+      if (timer) clearTimeout(timer);
+      const rawMsg = err instanceof Error ? err.message : String(err);
+      if (isQuotaOrTransientError(err) || rawMsg.includes('timeout')) {
+        markModelRateLimited(model, rawMsg);
+        console.warn(`[tts] Model ${model} unavailable, trying next TTS/Live fallback...`);
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  // Fallback to Gemini Live audio generation and wrap PCM into WAV
+  const pcmChunks: string[] = [];
+  await streamReadAloudViaGeminiLive({
+    text: opts.text,
+    voice: opts.voice,
+    speakingSpeed: opts.speed,
+    style: opts.customStyle,
+    isAborted: () => false,
+    onChunk: (data) => pcmChunks.push(data),
+  });
+  if (pcmChunks.length === 0) {
+    throw new Error('Voice synthesis returned no audio data.');
+  }
+  return {
+    audioBase64: encodePcmChunksToWavBase64(pcmChunks, 24000),
+    mimeType: 'audio/wav',
+    provider: LIVE_MODEL,
+  };
+}
+
 const app = express();
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '10mb' }));
@@ -280,6 +359,13 @@ const routeDependencies = {
   formatApiError,
   sendMissingKeyError,
   extractSafeJson,
+  buildMaxSystemInstruction,
+  dedupeModels,
+  isModelInCooldown,
+  isQuotaOrTransientError,
+  markModelRateLimited,
+  orderCandidatesWithCooldown,
+  synthesizeWavWithFallback,
 };
 
 registerStatusRoutes(app, routeDependencies);
