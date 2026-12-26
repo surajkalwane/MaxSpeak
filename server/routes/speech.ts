@@ -25,7 +25,14 @@ export function registerSpeechRoutes(app: ApiApp, dependencies: ApiRouteDependen
     buildNaturalVoiceStyle,
     formatApiError,
     sendMissingKeyError,
-    extractSafeJson
+    extractSafeJson,
+    buildMaxSystemInstruction,
+    dedupeModels,
+    isModelInCooldown,
+    isQuotaOrTransientError,
+    markModelRateLimited,
+    orderCandidatesWithCooldown,
+    synthesizeWavWithFallback
   } = dependencies;
 
   // Audio transcription fallback (when browser speech recognition is unavailable)
