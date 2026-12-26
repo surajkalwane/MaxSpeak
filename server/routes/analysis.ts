@@ -25,7 +25,14 @@ export function registerAnalysisRoutes(app: ApiApp, dependencies: ApiRouteDepend
     buildNaturalVoiceStyle,
     formatApiError,
     sendMissingKeyError,
-    extractSafeJson
+    extractSafeJson,
+    buildMaxSystemInstruction,
+    dedupeModels,
+    isModelInCooldown,
+    isQuotaOrTransientError,
+    markModelRateLimited,
+    orderCandidatesWithCooldown,
+    synthesizeWavWithFallback
   } = dependencies;
 
   // Post-session speaking analysis (honest metrics: never fabricates acoustic pronunciation scores!)
