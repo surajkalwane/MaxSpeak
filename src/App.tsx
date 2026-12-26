@@ -31,6 +31,7 @@ import {
   upsertConversation,
 } from './utils/conversationSync';
 import { LEVEL_META } from './utils/learning';
+import { createConversation } from './utils/conversations';
 import { computeNextReview } from './utils/srs';
 import { analyzeSpeakingSession, fetchHealth, fetchVoiceStatus, type VoiceStatusResponse } from './services/api';
 import { PRACTICE_TOPICS, ROLEPLAY_SCENARIOS } from './data/catalog';
@@ -46,34 +47,6 @@ import { AnalysisModal } from './components/AnalysisModal';
 import { PlacementTestModal } from './components/PlacementTestModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { DesktopNavigation, MobileNavigation } from './components/AppNavigation';
-
-function createConversation(opts: {
-  title: string;
-  mode: Conversation['mode'];
-  starterText: string;
-  topic?: string;
-  roleplayId?: string;
-}): Conversation {
-  const now = new Date().toISOString();
-  return {
-    id: `conv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    title: opts.title,
-    mode: opts.mode,
-    topic: opts.topic,
-    roleplayId: opts.roleplayId,
-    createdAt: now,
-    updatedAt: now,
-    durationSeconds: 0,
-    messages: [
-      {
-        id: `m-${Date.now()}-init`,
-        role: 'max',
-        text: opts.starterText,
-        timestamp: now,
-      },
-    ],
-  };
-}
 
 export default function App() {
   const [state, setState] = useState<AppState>(() => {
