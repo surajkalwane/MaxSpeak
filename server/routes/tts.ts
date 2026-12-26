@@ -25,7 +25,14 @@ export function registerTtsRoutes(app: ApiApp, dependencies: ApiRouteDependencie
     buildNaturalVoiceStyle,
     formatApiError,
     sendMissingKeyError,
-    extractSafeJson
+    extractSafeJson,
+    buildMaxSystemInstruction,
+    dedupeModels,
+    isModelInCooldown,
+    isQuotaOrTransientError,
+    markModelRateLimited,
+    orderCandidatesWithCooldown,
+    synthesizeWavWithFallback
   } = dependencies;
 
   // Built-in AI Voice Generation (unary WAV) for compatibility / downloads
