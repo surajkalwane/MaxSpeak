@@ -25,7 +25,14 @@ export function registerStatusRoutes(app: ApiApp, dependencies: ApiRouteDependen
     buildNaturalVoiceStyle,
     formatApiError,
     sendMissingKeyError,
-    extractSafeJson
+    extractSafeJson,
+    buildMaxSystemInstruction,
+    dedupeModels,
+    isModelInCooldown,
+    isQuotaOrTransientError,
+    markModelRateLimited,
+    orderCandidatesWithCooldown,
+    synthesizeWavWithFallback
   } = dependencies;
 
   // Health & voice configuration status
