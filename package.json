@@ -11,7 +11,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/utils/conversations.test.ts src/utils/analytics.test.ts src/utils/latencyMetrics.test.ts server/utils/apiResponses.test.ts server/utils/maxPrompt.test.ts server/utils/audio.test.ts server/utils/modelFallback.test.ts src/utils/liveAudio.test.ts server/routes/status.test.ts"
+    "test": "tsx --test src/utils/conversationState.test.ts src/utils/conversations.test.ts src/utils/analytics.test.ts src/utils/latencyMetrics.test.ts server/utils/apiResponses.test.ts server/utils/maxPrompt.test.ts server/utils/audio.test.ts server/utils/modelFallback.test.ts src/utils/liveAudio.test.ts server/routes/status.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
