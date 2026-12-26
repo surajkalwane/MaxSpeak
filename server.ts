@@ -3,6 +3,7 @@ import express, { type Request, type Response } from 'express';
 import { extractSafeJson, formatApiError, sendMissingKeyError } from './server/utils/apiResponses.js';
 import { buildMaxSystemInstruction, buildNaturalVoiceStyle, getSafeLanguageCode, getSafeVoice, sanitizeString } from './server/utils/maxPrompt.js';
 import { encodePcmChunksToWavBase64 } from './server/utils/audio.js';
+import { dedupeModels, isModelInCooldown, isQuotaOrTransientError, markModelRateLimited, orderCandidatesWithCooldown } from './server/utils/modelFallback.js';
 import http from 'http';
 import path from 'path';
 import fs from 'fs';
@@ -51,42 +52,6 @@ const audioAi = new GoogleGenAI({
     retryOptions: { attempts: 1 },
   },
 });
-
-// Per-model cooldown tracker so Free Tier RPD/RPM caps never stall or break user flows
-const modelCooldownUntil = new Map<string, number>();
-const isModelInCooldown = (model: string) => (modelCooldownUntil.get(model) ?? 0) > Date.now();
-const markModelRateLimited = (model: string, msg = '') => {
-  const lower = msg.toLowerCase();
-  const isDailyLimit = lower.includes('per day') || lower.includes('daily');
-  const isTimeout = lower.includes('timed out') || lower.includes('timeout');
-  const cooldownMs = isDailyLimit ? 15 * 60_000 : isTimeout ? 5 * 60_000 : 45_000;
-  modelCooldownUntil.set(model, Date.now() + cooldownMs);
-};
-const isQuotaOrTransientError = (err: unknown): boolean => {
-  const status = typeof err === 'object' && err !== null && 'status' in err ? Number((err as { status: unknown }).status) : 0;
-  const raw = err instanceof Error ? err.message : String(err);
-  const lower = raw.toLowerCase();
-  return (
-    status === 429 ||
-    status === 503 ||
-    lower.includes('429') ||
-    lower.includes('resource_exhausted') ||
-    lower.includes('rate limit') ||
-    lower.includes('high demand') ||
-    lower.includes('unavailable') ||
-    lower.includes('timeout')
-  );
-};
-
-function dedupeModels(models: string[]): string[] {
-  return Array.from(new Set(models.filter(Boolean)));
-}
-
-function orderCandidatesWithCooldown(candidates: string[]): string[] {
-  const active = candidates.filter((m) => !isModelInCooldown(m));
-  const cooled = candidates.filter((m) => isModelInCooldown(m));
-  return [...active, ...cooled];
-}
 
 const CHAT_FALLBACK_MODELS = dedupeModels([
   process.env.GEMINI_CHAT_MODEL || '',
