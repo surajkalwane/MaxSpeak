@@ -25,7 +25,14 @@ export function registerSessionRoutes(app: ApiApp, dependencies: ApiRouteDepende
     buildNaturalVoiceStyle,
     formatApiError,
     sendMissingKeyError,
-    extractSafeJson
+    extractSafeJson,
+    buildMaxSystemInstruction,
+    dedupeModels,
+    isModelInCooldown,
+    isQuotaOrTransientError,
+    markModelRateLimited,
+    orderCandidatesWithCooldown,
+    synthesizeWavWithFallback
   } = dependencies;
 
   // Personalized 20-minute 5-part Daily Learning Session generator
